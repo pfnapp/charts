@@ -444,6 +444,9 @@ externalSecret:
     #     property: password
   # -- Automatically inject the created secret into containers via envFrom
   autoEnvFrom: true
+  # -- Mark the envFrom secretRef optional so pods start before ESO creates the Secret
+  # (ESO skips creating it while the Vault path is empty and deletionPolicy is Retain)
+  optional: false
 
 # Multiple ExternalSecrets configuration (optional list)
 externalSecrets: []
@@ -462,6 +465,7 @@ externalSecrets: []
   #     - extract:
   #         key: "pfnapp/dev/db"
   #   autoEnvFrom: true
+  #   optional: false
 # Environment variables (supports both direct values and references to external ConfigMaps/Secrets)
 env: []
   # Examples:
