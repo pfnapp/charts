@@ -186,6 +186,9 @@ spec:
             {{- if and .Values.externalSecret .Values.externalSecret.enabled (ne .Values.externalSecret.autoEnvFrom false) }}
             - secretRef:
                 name: {{ .Values.externalSecret.target.name | default (printf "%s-secret" (include "deploy.fullname" .)) }}
+                {{- if .Values.externalSecret.optional }}
+                optional: true
+                {{- end }}
             {{- end }}
             {{- if .Values.externalSecrets }}
             {{- $root := . }}
@@ -193,6 +196,9 @@ spec:
             {{- if and (default true $es.enabled) (ne $es.autoEnvFrom false) }}
             - secretRef:
                 name: {{ $es.target.name | default (printf "%s-%s-secret" (include "deploy.fullname" $root) ($es.name | default (printf "es-%d" $index))) }}
+                {{- if $es.optional }}
+                optional: true
+                {{- end }}
             {{- end }}
             {{- end }}
             {{- end }}
