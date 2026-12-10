@@ -883,6 +883,11 @@
         "autoEnvFrom": {
           "type": "boolean",
           "default": true
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false,
+          "description": "Mark the envFrom secretRef optional so pods start before the Secret exists"
         }
       }
     },
@@ -946,6 +951,11 @@
           "autoEnvFrom": {
             "type": "boolean",
             "default": true
+          },
+          "optional": {
+            "type": "boolean",
+            "default": false,
+            "description": "Mark this envFrom secretRef optional"
           }
         }
       }
