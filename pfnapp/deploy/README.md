@@ -611,6 +611,7 @@ externalSecret:
     - extract:
         key: "pfnapp/dev/secure-api"
   autoEnvFrom: true # Automatically injected into pod envFrom
+  optional: false # true = pod starts even if the Secret does not exist yet (empty Vault path)
 ```
 
 ## Migration from Combined Chart
