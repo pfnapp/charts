@@ -38,6 +38,26 @@ entries:
   deploy:
   - apiVersion: v2
     appVersion: latest
+    created: "2026-12-11T17:46:21.288644376Z"
+    description: A Helm chart for deploying stateless and stateful applications as
+      Deployments or StatefulSets
+    digest: 035531540b9bc237460704767100cddd7c3f5313ba1c5ecc43d9e5188ef7a29b
+    home: https://pfnapp.github.io/charts
+    keywords:
+    - deployment
+    - ingress
+    - haproxy
+    - configmap
+    - secret
+    maintainers:
+    - name: pfnapp-team
+    name: deploy
+    type: application
+    urls:
+    - https://github.com/pfnapp/charts/releases/download/deploy-2.17.1/deploy-2.17.1.tgz
+    version: 2.17.1
+  - apiVersion: v2
+    appVersion: latest
     created: "2026-12-11T00:19:00.201599+07:00"
     description: A Helm chart for deploying stateless and stateful applications as
       Deployments or StatefulSets
@@ -1274,4 +1294,4 @@ entries:
     urls:
     - https://github.com/pfnapp/charts/releases/download/sts-2.0.0/sts-2.0.0.tgz
     version: 2.0.0
-generated: "2026-12-11T00:19:00.199332+07:00"
+generated: "2026-12-11T17:46:21.470437292Z"
