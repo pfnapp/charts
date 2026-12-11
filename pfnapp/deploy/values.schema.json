@@ -1067,15 +1067,42 @@
     },
     "livenessProbe": {
       "type": "object",
-      "description": "Standard Kubernetes liveness probe"
+      "description": "Standard Kubernetes liveness probe",
+      "anyOf": [
+        {"maxProperties": 0},
+        {"oneOf": [{"required": ["httpGet"]}, {"required": ["tcpSocket"]}, {"required": ["exec"]}, {"required": ["grpc"]}]}
+      ],
+      "properties": {
+        "httpGet": {"type": "object", "required": ["port"], "properties": {"port": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 65535}, {"type": "string", "minLength": 1}]}}},
+        "tcpSocket": {"type": "object", "required": ["port"], "properties": {"port": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 65535}, {"type": "string", "minLength": 1}]}}},
+        "grpc": {"type": "object", "required": ["port"], "properties": {"port": {"type": "integer", "minimum": 1, "maximum": 65535}}}
+      }
     },
     "readinessProbe": {
       "type": "object",
-      "description": "Standard Kubernetes readiness probe"
+      "description": "Standard Kubernetes readiness probe",
+      "anyOf": [
+        {"maxProperties": 0},
+        {"oneOf": [{"required": ["httpGet"]}, {"required": ["tcpSocket"]}, {"required": ["exec"]}, {"required": ["grpc"]}]}
+      ],
+      "properties": {
+        "httpGet": {"type": "object", "required": ["port"], "properties": {"port": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 65535}, {"type": "string", "minLength": 1}]}}},
+        "tcpSocket": {"type": "object", "required": ["port"], "properties": {"port": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 65535}, {"type": "string", "minLength": 1}]}}},
+        "grpc": {"type": "object", "required": ["port"], "properties": {"port": {"type": "integer", "minimum": 1, "maximum": 65535}}}
+      }
     },
     "startupProbe": {
       "type": "object",
-      "description": "Standard Kubernetes startup probe"
+      "description": "Standard Kubernetes startup probe",
+      "anyOf": [
+        {"maxProperties": 0},
+        {"oneOf": [{"required": ["httpGet"]}, {"required": ["tcpSocket"]}, {"required": ["exec"]}, {"required": ["grpc"]}]}
+      ],
+      "properties": {
+        "httpGet": {"type": "object", "required": ["port"], "properties": {"port": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 65535}, {"type": "string", "minLength": 1}]}}},
+        "tcpSocket": {"type": "object", "required": ["port"], "properties": {"port": {"anyOf": [{"type": "integer", "minimum": 1, "maximum": 65535}, {"type": "string", "minLength": 1}]}}},
+        "grpc": {"type": "object", "required": ["port"], "properties": {"port": {"type": "integer", "minimum": 1, "maximum": 65535}}}
+      }
     },
     "simpleLivenessProbe": {
       "type": "object",
