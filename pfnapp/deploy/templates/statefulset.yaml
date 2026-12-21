@@ -18,9 +18,6 @@ spec:
     {{- toYaml .Values.strategy | nindent 4 }}
     {{- else }}
     type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 25%
     {{- end }}
   serviceName: {{ .Values.statefulset.serviceName | default (printf "%s-%s" (include "deploy.fullname" .) "headless") }}
   selector:
