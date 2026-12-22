@@ -1,0 +1,112 @@
+{{- if and .Values.workers .Values.workers.enabled }}
+{{- $root := . }}
+{{- $defaults := default (dict) $root.Values.workers.defaults }}
+{{- range $index, $worker := .Values.workers.items }}
+{{- if default true $worker.enabled }}
+{{- $ctx := dict "root" $root "item" $worker "kind" "worker" "defaults" $defaults }}
+{{- $custom := eq (include "deploy.process.customImage" $ctx) "true" }}
+{{- $shared := eq (include "deploy.process.shareEnv" $ctx) "true" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ default (printf "%s-%s" (include "deploy.fullname" $root) $worker.name) $worker.fullnameOverride | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "deploy.workerLabels" $root | nindent 4 }}
+    {{- include "deploy.process.podLabels" $ctx | nindent 4 }}
+    {{- with $worker.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with $worker.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ $worker.replicas | default $defaults.replicas | default 1 }}
+  selector:
+    matchLabels:
+      {{- include "deploy.workerSelectorLabels" $root | nindent 6 }}
+      {{- include "deploy.process.podLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "deploy.workerSelectorLabels" $root | nindent 8 }}
+        {{- include "deploy.process.podLabels" $ctx | nindent 8 }}
+        {{- with $worker.labels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- if or $root.Values.podAnnotations $worker.podAnnotations }}
+      annotations:
+        {{- with $root.Values.podAnnotations }}{{- toYaml . | nindent 8 }}{{- end }}
+        {{- with $worker.podAnnotations }}{{- toYaml . | nindent 8 }}{{- end }}
+      {{- end }}
+    spec:
+      {{- with $worker.imagePullSecrets | default $root.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ $worker.serviceAccountName | default (include "deploy.serviceAccountName" $root) }}
+      automountServiceAccountToken: {{ include "deploy.process.automountToken" $ctx }}
+      securityContext:
+        {{- include "deploy.process.podSecurityContext" $ctx | nindent 8 }}
+      {{- with $worker.nodeSelector | default $root.Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $worker.tolerations | default $root.Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $worker.affinity | default $root.Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $worker.name | default "worker" }}
+          securityContext:
+            {{- include "deploy.process.securityContext" $ctx | nindent 12 }}
+          {{- $imageRepo := (and $worker.image $worker.image.repository) | default $root.Values.image.repository }}
+          {{- $imageTag := (and $worker.image $worker.image.tag) | default $root.Values.image.tag }}
+          {{- $pullPolicy := (and $worker.image $worker.image.pullPolicy) | default $root.Values.image.pullPolicy }}
+          image: "{{ $imageRepo }}:{{ $imageTag }}"
+          imagePullPolicy: {{ $pullPolicy }}
+          {{- if $worker.command }}
+          command:
+            {{- range $worker.command }}
+            - {{ . | quote }}
+            {{- end }}
+          {{- else if and (not $custom) $root.Values.image.command }}
+          command:
+            {{- range $root.Values.image.command }}
+            - {{ . | quote }}
+            {{- end }}
+          {{- end }}
+          {{- if $worker.args }}
+          args:
+            {{- range $worker.args }}
+            - {{ . | quote }}
+            {{- end }}
+          {{- else if and (not $custom) $root.Values.image.args }}
+          args:
+            {{- range $root.Values.image.args }}
+            - {{ . | quote }}
+            {{- end }}
+          {{- end }}
+          resources:
+            {{- toYaml ($worker.resources | default $root.Values.resources) | nindent 12 }}
+          {{- include "deploy.process.env" $ctx | nindent 10 }}
+          {{- $mounts := $worker.volumeMounts }}
+          {{- if and (not $mounts) $shared }}{{- $mounts = $root.Values.volumeMounts }}{{- end }}
+          {{- if $mounts }}
+          volumeMounts:
+            {{- toYaml $mounts | nindent 12 }}
+          {{- end }}
+      {{- $vols := $worker.volumes }}
+      {{- if and (not $vols) $shared }}{{- $vols = $root.Values.volumes }}{{- end }}
+      {{- if $vols }}
+      volumes:
+        {{- toYaml $vols | nindent 8 }}
+      {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

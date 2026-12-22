@@ -763,6 +763,31 @@ volumeSecrets:
 
 
 # ==============================================================================
+# Worker Configuration
+# ==============================================================================
+# Long-running Deployments (queue consumers etc.), one per item, named <fullname>-<item.name>.
+# No Service/Ingress. Same secure defaults and env isolation rules as cronjobs.
+workers:
+  enabled: false
+  defaults:
+    replicas: 1
+    secure: true
+    automountServiceAccountToken: false
+  items: []
+    # - name: queue
+    #   replicas: 1
+    #   # command/args optional: omitted -> image entrypoint runs
+    #   command: []
+    #   args: []
+    #   image: {}          # repository/tag/pullPolicy; defaults to root image
+    #   shareEnv: false    # custom image + false => only own env/envFrom
+    #   resources: {}
+
+# NetworkPolicy for worker/cronjob items with own image and shareEnv=false
+networkPolicy:
+  enabled: true
+
+# ==============================================================================
 # CronJob Configuration
 # ==============================================================================
 # Allows running scheduled CronJobs alongside or independently of the Deployment/StatefulSet
@@ -776,6 +801,10 @@ cronjobs:
     successfulJobsHistoryLimit: 3
     failedJobsHistoryLimit: 3
     backoffLimit: 1
+    activeDeadlineSeconds: 3600         # kill runaway jobs after 1h
+    ttlSecondsAfterFinished: 86400      # clean finished jobs after 24h
+    secure: true                        # runAsNonRoot, drop ALL caps, seccomp RuntimeDefault, no SA token
+    automountServiceAccountToken: false
   # -- List of CronJobs to deploy
   items: []
     # Example:
@@ -790,6 +819,9 @@ cronjobs:
     #   # Custom command & args (defaults to root image.command / image.args if omitted)
     #   command: ["bun", "run", "dist/schedule-runner.js"]
     #   args: []
+    #   # shareEnv: false (default). An item with its own image.repository does NOT inherit app
+    #   # env/configmap/secret/externalSecret unless shareEnv: true; it gets only its own env/envFrom
+    #   # and (networkPolicy.enabled) a NetworkPolicy blocking ingress and private-range egress.
     #   # Optional image override (defaults to root image if omitted)
     #   image: {}
     #     # repository: "registry-apac.pfnapp.com/pfnapp-projects-green-prod-workers"

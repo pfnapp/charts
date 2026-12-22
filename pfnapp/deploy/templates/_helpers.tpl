@@ -258,3 +258,25 @@ external-dns.alpha.kubernetes.io/target: {{ .externalDns.target }}
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{/*
+Worker app name / selector labels / common labels
+*/}}
+{{- define "deploy.workerAppName" -}}
+{{- printf "%s-worker" (include "deploy.appName" . | trunc 55 | trimSuffix "-") | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+
+{{- define "deploy.workerSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "deploy.workerAppName" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/component: worker
+{{- end }}
+
+{{- define "deploy.workerLabels" -}}
+helm.sh/chart: {{ include "deploy.chart" . }}
+{{ include "deploy.workerSelectorLabels" . }}
+{{- if .Values.image.tag }}
+app.kubernetes.io/version: {{ .Values.image.tag | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}

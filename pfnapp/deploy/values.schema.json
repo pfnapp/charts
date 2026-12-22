@@ -1404,6 +1404,52 @@
       },
       "additionalProperties": false
     },
+    "workers": {
+      "type": "object",
+      "description": "Long-running worker Deployments (no Service/Ingress)",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "replicas": { "type": "integer", "default": 1 },
+            "secure": { "type": "boolean", "default": true },
+            "automountServiceAccountToken": { "type": "boolean", "default": false }
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "enabled": { "type": "boolean", "default": true },
+              "replicas": { "type": "integer" },
+              "image": {
+                "type": "object",
+                "properties": {
+                  "repository": { "type": "string" },
+                  "tag": { "type": ["string", "number"] },
+                  "pullPolicy": { "type": "string" }
+                }
+              },
+              "command": { "type": "array", "items": { "type": "string" } },
+              "args": { "type": "array", "items": { "type": "string" } },
+              "resources": { "type": "object" },
+              "shareEnv": { "type": "boolean", "default": false }
+            }
+          }
+        }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "description": "Isolation NetworkPolicies for worker/cronjob items with a custom image and shareEnv=false",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true }
+      }
+    },
     "cronjobs": {
       "type": "object",
       "description": "Scheduled CronJobs running alongside or independently of the Deployment/StatefulSet",
@@ -1436,6 +1482,23 @@
             "backoffLimit": {
               "type": "integer",
               "default": 1
+            },
+            "activeDeadlineSeconds": {
+              "type": "integer",
+              "default": 3600
+            },
+            "ttlSecondsAfterFinished": {
+              "type": "integer",
+              "default": 86400
+            },
+            "secure": {
+              "type": "boolean",
+              "default": true,
+              "description": "Apply secure pod/container defaults (runAsNonRoot, drop ALL caps, seccomp, no SA token)"
+            },
+            "automountServiceAccountToken": {
+              "type": "boolean",
+              "default": false
             }
           }
         },
@@ -1447,6 +1510,11 @@
             "properties": {
               "name": {
                 "type": "string"
+              },
+              "shareEnv": {
+                "type": "boolean",
+                "default": false,
+                "description": "With a custom image, also inherit app env/configmap/secret/externalSecret"
               },
               "enabled": {
                 "type": "boolean",
