@@ -56,16 +56,13 @@ spec:
       {{- else if and $root.Values.cronjobs.defaults (hasKey $root.Values.cronjobs.defaults "backoffLimit") }}
       backoffLimit: {{ $root.Values.cronjobs.defaults.backoffLimit }}
       {{- end }}
-      {{- if $cron.activeDeadlineSeconds }}
-      activeDeadlineSeconds: {{ $cron.activeDeadlineSeconds }}
-      {{- end }}
-      {{- if $cron.ttlSecondsAfterFinished }}
-      ttlSecondsAfterFinished: {{ $cron.ttlSecondsAfterFinished }}
-      {{- end }}
+      activeDeadlineSeconds: {{ $cron.activeDeadlineSeconds | default (and $root.Values.cronjobs.defaults $root.Values.cronjobs.defaults.activeDeadlineSeconds) | default 3600 }}
+      ttlSecondsAfterFinished: {{ $cron.ttlSecondsAfterFinished | default (and $root.Values.cronjobs.defaults $root.Values.cronjobs.defaults.ttlSecondsAfterFinished) | default 86400 }}
       template:
         metadata:
           labels:
             {{- include "deploy.cronjobSelectorLabels" $ | nindent 12 }}
+            {{- include "deploy.process.podLabels" (dict "item" $cron) | nindent 12 }}
             {{- with $cron.labels }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -88,8 +85,9 @@ spec:
           {{- if not (kindIs "invalid" $hostUsers) }}
           hostUsers: {{ $hostUsers }}
           {{- end }}
+          automountServiceAccountToken: {{ include "deploy.process.automountToken" (dict "item" $cron "defaults" $root.Values.cronjobs.defaults) }}
           securityContext:
-            {{- toYaml ($cron.podSecurityContext | default $root.Values.podSecurityContext) | nindent 12 }}
+            {{- include "deploy.process.podSecurityContext" (dict "root" $root "item" $cron "defaults" $root.Values.cronjobs.defaults) | nindent 12 }}
           {{- with $cron.nodeSelector | default $root.Values.nodeSelector }}
           nodeSelector:
             {{- toYaml . | nindent 12 }}
@@ -114,7 +112,7 @@ spec:
           containers:
             - name: {{ $cron.name | default "cronjob" }}
               securityContext:
-                {{- toYaml ($cron.securityContext | default $root.Values.securityContext) | nindent 16 }}
+                {{- include "deploy.process.securityContext" (dict "root" $root "item" $cron "defaults" $root.Values.cronjobs.defaults) | nindent 16 }}
               {{- $imageRepo := (and $cron.image $cron.image.repository) | default $root.Values.image.repository }}
               {{- $imageTag := (and $cron.image $cron.image.tag) | default $root.Values.image.tag }}
               {{- $pullPolicy := (and $cron.image $cron.image.pullPolicy) | default $root.Values.image.pullPolicy }}
@@ -125,7 +123,7 @@ spec:
                 {{- range $cron.command }}
                 - {{ . | quote }}
                 {{- end }}
-              {{- else if $root.Values.image.command }}
+              {{- else if and $root.Values.image.command (ne (include "deploy.process.customImage" (dict "item" $cron)) "true") }}
               command:
                 {{- range $root.Values.image.command }}
                 - {{ . | quote }}
@@ -136,7 +134,7 @@ spec:
                 {{- range $cron.args }}
                 - {{ . | quote }}
                 {{- end }}
-              {{- else if $root.Values.image.args }}
+              {{- else if and $root.Values.image.args (ne (include "deploy.process.customImage" (dict "item" $cron)) "true") }}
               args:
                 {{- range $root.Values.image.args }}
                 - {{ . | quote }}
@@ -144,91 +142,7 @@ spec:
               {{- end }}
               resources:
                 {{- toYaml ($cron.resources | default $root.Values.resources) | nindent 16 }}
-              {{- $envList := $cron.env | default $root.Values.env }}
-              {{- if $envList }}
-              env:
-                {{- range $envList }}
-                - name: {{ .name }}
-                  {{- if .value }}
-                  value: {{ .value | quote }}
-                  {{- else if .valueFrom }}
-                  valueFrom:
-                    {{- if .valueFrom.configMapKeyRef }}
-                    configMapKeyRef:
-                      name: {{ .valueFrom.configMapKeyRef.name }}
-                      key: {{ .valueFrom.configMapKeyRef.key }}
-                      {{- if .valueFrom.configMapKeyRef.optional }}
-                      optional: {{ .valueFrom.configMapKeyRef.optional }}
-                      {{- end }}
-                    {{- else if .valueFrom.secretKeyRef }}
-                    secretKeyRef:
-                      name: {{ .valueFrom.secretKeyRef.name }}
-                      key: {{ .valueFrom.secretKeyRef.key }}
-                      {{- if .valueFrom.secretKeyRef.optional }}
-                      optional: {{ .valueFrom.secretKeyRef.optional }}
-                      {{- end }}
-                    {{- else if .valueFrom.fieldRef }}
-                    fieldRef:
-                      fieldPath: {{ .valueFrom.fieldRef.fieldPath }}
-                    {{- else if .valueFrom.resourceFieldRef }}
-                    resourceFieldRef:
-                      resource: {{ .valueFrom.resourceFieldRef.resource }}
-                      {{- if .valueFrom.resourceFieldRef.containerName }}
-                      containerName: {{ .valueFrom.resourceFieldRef.containerName }}
-                      {{- end }}
-                      {{- if .valueFrom.resourceFieldRef.divisor }}
-                      divisor: {{ .valueFrom.resourceFieldRef.divisor }}
-                      {{- end }}
-                    {{- end }}
-                  {{- end }}
-                {{- end }}
-              {{- end }}
-              {{- $hasExternalSecretEnvFrom := or (and $root.Values.externalSecret $root.Values.externalSecret.enabled (ne $root.Values.externalSecret.autoEnvFrom false)) (and $root.Values.externalSecrets (gt (len $root.Values.externalSecrets) 0)) }}
-              {{- $envFromList := $cron.envFrom | default $root.Values.envFrom }}
-              {{- if or $root.Values.configMap.enabled $root.Values.secret.enabled $envFromList $hasExternalSecretEnvFrom }}
-              envFrom:
-                {{- if $root.Values.configMap.enabled }}
-                - configMapRef:
-                    name: {{ include "deploy.fullname" $root }}-config
-                {{- end }}
-                {{- if $root.Values.secret.enabled }}
-                - secretRef:
-                    name: {{ include "deploy.fullname" $root }}-secret
-                {{- end }}
-                {{- if and $root.Values.externalSecret $root.Values.externalSecret.enabled (ne $root.Values.externalSecret.autoEnvFrom false) }}
-                - secretRef:
-                    name: {{ $root.Values.externalSecret.target.name | default (printf "%s-secret" (include "deploy.fullname" $root)) }}
-                    {{- if $root.Values.externalSecret.optional }}
-                    optional: true
-                    {{- end }}
-                {{- end }}
-                {{- if $root.Values.externalSecrets }}
-                {{- range $esIndex, $es := $root.Values.externalSecrets }}
-                {{- if and (default true $es.enabled) (ne $es.autoEnvFrom false) }}
-                - secretRef:
-                    name: {{ $es.target.name | default (printf "%s-%s-secret" (include "deploy.fullname" $root) ($es.name | default (printf "es-%d" $esIndex))) }}
-                    {{- if $es.optional }}
-                    optional: true
-                    {{- end }}
-                {{- end }}
-                {{- end }}
-                {{- end }}
-                {{- range $envFromList }}
-                {{- if .configMapRef }}
-                - configMapRef:
-                    name: {{ .configMapRef.name }}
-                    {{- if .configMapRef.optional }}
-                    optional: {{ .configMapRef.optional }}
-                    {{- end }}
-                {{- else if .secretRef }}
-                - secretRef:
-                    name: {{ .secretRef.name }}
-                    {{- if .secretRef.optional }}
-                    optional: {{ .secretRef.optional }}
-                    {{- end }}
-                {{- end }}
-                {{- end }}
-              {{- end }}
+              {{- include "deploy.process.env" (dict "root" $root "item" $cron "kind" "cronjob" "defaults" $root.Values.cronjobs.defaults) | nindent 14 }}
               {{- if or $cron.volumeMounts $root.Values.volumeMounts $root.Values.simpleMounts $root.Values.volumeConfigMaps.enabled $root.Values.volumeSecrets.enabled }}
               volumeMounts:
                 {{- with $cron.volumeMounts | default $root.Values.volumeMounts }}

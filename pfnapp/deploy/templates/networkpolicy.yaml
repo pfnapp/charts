@@ -1,0 +1,47 @@
+{{- $root := . }}
+{{- $np := default (dict) .Values.networkPolicy }}
+{{- if ne $np.enabled false }}
+{{- $groups := list }}
+{{- if and .Values.workers .Values.workers.enabled }}{{- $groups = append $groups (dict "kind" "worker" "items" .Values.workers.items "selector" "deploy.workerSelectorLabels") }}{{- end }}
+{{- if and .Values.cronjobs .Values.cronjobs.enabled }}{{- $groups = append $groups (dict "kind" "cronjob" "items" .Values.cronjobs.items "selector" "deploy.cronjobSelectorLabels") }}{{- end }}
+{{- range $g := $groups }}
+{{- range $item := $g.items }}
+{{- $ctx := dict "root" $root "item" $item }}
+{{- if and (default true $item.enabled) (eq (include "deploy.process.customImage" $ctx) "true") (eq (include "deploy.process.shareEnv" $ctx) "false") }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ printf "%s-%s-isolate" (include "deploy.fullname" $root) $item.name | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "deploy.labels" $root | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include $g.selector $root | nindent 6 }}
+      {{- include "deploy.process.podLabels" $ctx | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
