@@ -324,6 +324,11 @@
       "type": "object",
       "description": "Node labels for pod assignment"
     },
+    "nodeFailureTolerationSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Seconds a Deployment pod stays on a failed node before eviction; 0 keeps the Kubernetes default"
+    },
     "tolerations": {
       "type": "array",
       "description": "Tolerations for pod taints",

@@ -53,9 +53,9 @@ spec:
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with $worker.tolerations | default $root.Values.tolerations }}
+      {{- with include "deploy.deploymentTolerations" (dict "list" ($worker.tolerations | default $root.Values.tolerations) "seconds" $root.Values.nodeFailureTolerationSeconds) }}
       tolerations:
-        {{- toYaml . | nindent 8 }}
+        {{- . | nindent 8 }}
       {{- end }}
       {{- with $worker.affinity | default $root.Values.affinity }}
       affinity:

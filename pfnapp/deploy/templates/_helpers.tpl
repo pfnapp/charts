@@ -280,3 +280,28 @@ app.kubernetes.io/version: {{ .Values.image.tag | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
+
+{{/*
+Tolerations of a Deployment pod: the given list plus a short NoExecute toleration for
+failed nodes. Takes dict "list" (tolerations) and "seconds" (0 = add nothing).
+*/}}
+{{- define "deploy.deploymentTolerations" -}}
+{{- $list := .list | default list }}
+{{- $seconds := int .seconds }}
+{{- if gt $seconds 0 }}
+{{- range $key := list "node.kubernetes.io/not-ready" "node.kubernetes.io/unreachable" }}
+{{- $covered := false }}
+{{- range $t := $.list }}
+{{- if or (eq ($t.key | default "") $key) (and (not $t.key) (eq ($t.operator | default "") "Exists")) }}
+{{- $covered = true }}
+{{- end }}
+{{- end }}
+{{- if not $covered }}
+{{- $list = append $list (dict "key" $key "operator" "Exists" "effect" "NoExecute" "tolerationSeconds" $seconds) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if $list }}
+{{- toYaml $list }}
+{{- end }}
+{{- end }}
