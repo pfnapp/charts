@@ -48,17 +48,13 @@ spec:
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if or .Values.tolerations .Values.logging.enabled }}
+      {{- $tolerations := .Values.tolerations | default list }}
+      {{- if .Values.logging.enabled }}
+      {{- $tolerations = append $tolerations (dict "key" "logging" "operator" "Equal" "value" "true" "effect" "NoSchedule") }}
+      {{- end }}
+      {{- with include "deploy.deploymentTolerations" (dict "list" $tolerations "seconds" .Values.nodeFailureTolerationSeconds) }}
       tolerations:
-        {{- if .Values.tolerations }}
-        {{- toYaml .Values.tolerations | nindent 8 }}
-        {{- end }}
-        {{- if .Values.logging.enabled }}
-        - key: "logging"
-          operator: "Equal"
-          value: "true"
-          effect: "NoSchedule"
-        {{- end }}
+        {{- . | nindent 8 }}
       {{- end }}
       {{- with .Values.affinity }}
       affinity:

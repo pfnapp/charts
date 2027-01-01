@@ -150,6 +150,12 @@ nodeSelector: {}
   # disktype: ssd
   # kubernetes.io/arch: amd64
 
+# Seconds a Deployment pod (web and workers) stays on a NotReady or unreachable
+# node before it is evicted and replaced elsewhere. Kubernetes default is 300.
+# 0 keeps the Kubernetes default. StatefulSets are not affected.
+# A toleration in `tolerations` for the same taint takes precedence.
+nodeFailureTolerationSeconds: 60
+
 # Tolerations for taints
 tolerations: []
   # Example:

@@ -334,6 +334,10 @@ autoscaling:
 
 ### Security Settings
 
+#### Node failure eviction
+
+`nodeFailureTolerationSeconds: 60` (default) makes Deployment pods (web and workers) leave a NotReady or unreachable node after 60 seconds instead of the Kubernetes default of 300. Set `0` to keep the Kubernetes default. StatefulSets are not affected. A toleration you set in `tolerations` for the same taint takes precedence. A single replica is still down while the node is detected (about 50s), the wait passes and the new pod starts.
+
 #### User Namespaces (hostUsers)
 
 `hostUsers: false` is the default: container root (UID 0) maps to an unprivileged UID on the host, so images that start as root keep working while a container escape no longer yields host root. Requires Kubernetes 1.30+ and kernel 6.3+ on the node. Set `hostUsers: true` to opt out, or `null` to omit the field. CronJobs can override it per job.
